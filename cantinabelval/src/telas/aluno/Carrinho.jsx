@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import './Carrinho.css';
 import { PedidoService, CarrinhoService, UsuarioService } from '../../services';
+import { usePedidoApi } from '../../hooks/useApi';
 import AppHeader from '../../components/AppHeader';
 
 const Carrinho = () => {
@@ -10,6 +11,7 @@ const Carrinho = () => {
   const [items, setItems] = useState([]);
   const [total, setTotal] = useState(0);
   const [pagamento, setPagamento] = useState('');
+  const pedidoApi = usePedidoApi();
 
   useEffect(() => {
     carregarCarrinho();
@@ -89,7 +91,6 @@ const Carrinho = () => {
     }
   
     try {
-      // Criar pedido no banco usando JSON
       const itensTexto = items.map(item => 
         `${item.nome} (${item.quantidade}x) - R$ ${(item.preco * item.quantidade).toFixed(2)}`
       ).join('; ');
@@ -113,12 +114,7 @@ const Carrinho = () => {
         body: JSON.stringify(pedidoData)
       });
       
-      console.log('Response status:', response.status);
-      const responseText = await response.text();
-      console.log('Response body:', responseText);
-      
       if (response.ok) {
-        // Limpar carrinho temporário
         const carrinhoKey = `carrinho_${usuario.id}`;
         sessionStorage.removeItem(carrinhoKey);
         
@@ -126,32 +122,11 @@ const Carrinho = () => {
         setItems([]);
         navigate('/pedidos');
       } else {
-        throw new Error(`Erro ao criar pedido: ${responseText}`);
+        throw new Error('Erro ao criar pedido');
       }
     } catch (error) {
       console.error('Erro ao conectar com backend:', error);
-      // Fallback: salvar no localStorage
-      const novoPedido = {
-        id: Date.now(),
-        precoTotal: total,
-        produtos: items.map((item) => ({
-          nome: item.nome,
-          quantidade: item.quantidade,
-          preco: item.preco
-        })),
-        nomeCliente: usuario.nome,
-        formaPagamento: pagamento,
-        status: 'pendente',
-        data: new Date().toISOString()
-      };
-      
-      const pedidosExistentes = JSON.parse(localStorage.getItem('pedidos')) || [];
-      pedidosExistentes.push(novoPedido);
-      localStorage.setItem('pedidos', JSON.stringify(pedidosExistentes));
-      
-      alert('Pedido realizado com sucesso!');
-      setItems([]);
-      navigate('/pedidos');
+      alert('Erro ao enviar pedido. Tente novamente.');
     }
   };
 

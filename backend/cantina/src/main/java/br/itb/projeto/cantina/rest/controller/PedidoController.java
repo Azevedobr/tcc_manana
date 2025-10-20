@@ -58,7 +58,17 @@ public class PedidoController {
     // POST: /pedido/create
     @PostMapping("/create")
     public Pedido createPedido(@RequestBody Pedido pedido) {
+        // Garantir que dataPedido existe
+        if (pedido.getDataPedido() == null) {
+            pedido.setDataPedido(java.time.LocalDateTime.now());
+        }
         return pedidoRepository.save(pedido);
+    }
+    
+    // POST: /pedido/save
+    @PostMapping("/save")
+    public Pedido savePedido(@RequestBody Pedido pedido) {
+        return createPedido(pedido);
     }
 
     // PUT: /pedido/aceitar/{id}
@@ -87,18 +97,11 @@ public class PedidoController {
 
     // PUT: /pedido/cancelar/{id}
     @PutMapping("/cancelar/{id}")
-    public ResponseEntity<Pedido> cancelarPedido(@PathVariable Integer id, @RequestBody java.util.Map<String, String> request) {
+    public ResponseEntity<Pedido> cancelarPedido(@PathVariable Integer id) {
         Optional<Pedido> pedidoExistente = pedidoRepository.findById(id);
         if (pedidoExistente.isPresent()) {
             Pedido pedido = pedidoExistente.get();
             pedido.setStatusPedido("CANCELADO");
-            
-            // Adicionar motivo do cancelamento se fornecido
-            String motivo = request.get("motivo");
-            if (motivo != null && !motivo.trim().isEmpty()) {
-                pedido.setMotivoCancelamento(motivo.trim());
-            }
-            
             return ResponseEntity.ok(pedidoRepository.save(pedido));
         } else {
             return ResponseEntity.notFound().build();

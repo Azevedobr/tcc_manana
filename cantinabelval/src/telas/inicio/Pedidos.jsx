@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { UsuarioService } from '../../services';
+import { usePedidoApi } from '../../hooks/useApi';
 import './Pedidos.css';
 
 const Pedidos = () => {
   const [pedidos, setPedidos] = useState([]);
   const navigate = useNavigate();
+  const pedidoApi = usePedidoApi();
 
   useEffect(() => {
     carregarPedidos();
@@ -23,18 +25,17 @@ const Pedidos = () => {
       const pedidosData = await response.json();
       console.log('Todos os pedidos:', pedidosData);
       
-      // Filtrar apenas pedidos do usuário logado
-      const pedidosDoUsuario = pedidosData.filter(pedido => 
-        pedido.usuario && pedido.usuario.id === usuario.id
-      );
-      console.log('Pedidos do usuário:', pedidosDoUsuario);
-      
-      setPedidos(pedidosDoUsuario.reverse());
+      if (Array.isArray(pedidosData)) {
+        const pedidosDoUsuario = pedidosData.filter(pedido => 
+          pedido.usuario && pedido.usuario.id === usuario.id
+        );
+        setPedidos(pedidosDoUsuario.reverse());
+      } else {
+        setPedidos([]);
+      }
     } catch (error) {
       console.error('Erro ao carregar pedidos:', error);
-      // Fallback para localStorage
-      const dados = JSON.parse(localStorage.getItem('pedidos')) || [];
-      setPedidos([...dados].reverse());
+      setPedidos([]);
     }
   };
 
